@@ -18,8 +18,10 @@ jobs:
           python-version: '3.12'
       - run: pip install beautifulsoup4
       - run: python prepare_preview.py
+      - name: Package preview
+        run: tar -czf araldina-preview.tar.gz -C preview .
       - uses: actions/upload-artifact@v4
         with:
           name: araldina-preview
-          path: preview/
+          path: araldina-preview.tar.gz
           retention-days: 14
