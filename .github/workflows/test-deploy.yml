@@ -1,0 +1,52 @@
+name: Test and publish Araldina demo
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/test-deploy.yml
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: araldina-pages
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4 playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python prepare_preview.py
+      - name: Run link checks and browser tests
+        run: |
+          python -m http.server 8765 --directory preview --bind 127.0.0.1 > /tmp/araldina-http.log 2>&1 &
+          python test_preview.py
+      - name: Save QA report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: araldina-qa
+          path: |
+            qa/
+            preview/preview-report.json
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: preview
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy demo
+        id: deployment
+        uses: actions/deploy-pages@v4
