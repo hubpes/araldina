@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /cms/
+Disallow: /impressum.php
+Disallow: /impressum-privacy.php
+Disallow: /impressum-cookies.php
+
+
+Sitemap: https://www.araldina.it/sitemap/sitemap.xml
