@@ -1,5 +1,5 @@
 from pathlib import Path
-from urllib.parse import urlsplit, unquote, urljoin
+from urllib.parse import urlsplit, unquote, urljoin, quote
 from urllib.request import Request,urlopen
 import shutil,re,json,os,posixpath
 from bs4 import BeautifulSoup
@@ -8,6 +8,9 @@ if dst.exists(): shutil.rmtree(dst)
 shutil.copytree(src,dst)
 origin="https://www.araldina.it/"
 hosts={"www.araldina.it","araldina.it"}
+if not (dst/"en/residence-alta-badia.html").exists():
+    (dst/"en").mkdir(exist_ok=True)
+    shutil.copyfile(dst/"index.html",dst/"en/residence-alta-badia.html")
 missing=set(); fetched=set(); pages=list(dst.rglob("*.html"))
 def rewrite(value, current, fetch=True):
     if not value or value.startswith(("#","data:","mailto:","tel:","javascript:","blob:")): return value
@@ -29,7 +32,7 @@ def rewrite(value, current, fetch=True):
         except Exception: pass
     if not found:
         missing.add(p); return value
-    return os.path.relpath(found,current.parent).replace(os.sep,"/")+("#"+u.fragment if u.fragment else "")
+    return quote(os.path.relpath(found,current.parent).replace(os.sep,"/"),safe="/")+("#"+u.fragment if u.fragment else "")
 for page in pages:
     soup=BeautifulSoup(page.read_text(encoding="utf-8",errors="replace"),"html.parser")
     for tag in soup.find_all(True):
@@ -44,6 +47,10 @@ for page in pages:
         if tag.name=="iframe":
             tag["data-preview-original"]=tag.get("src","");tag.attrs.pop("src",None);tag.attrs.pop("srcdoc",None)
         if tag.name=="meta" and tag.get("name","").lower()=="robots": tag.decompose()
+    if soup.body:
+        notice=soup.new_tag("div",attrs={"style":"position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#222;color:white;text-align:center;padding:8px;font:14px sans-serif;pointer-events:none"})
+        notice.string="DEMO / TEST — Static website preview · No reservations / Keine Buchungen / Nessuna prenotazione"
+        soup.body.append(notice)
     if soup.head:
         soup.head.insert(0,soup.new_tag("meta",attrs={"name":"robots","content":"noindex,nofollow"}))
         soup.head.insert(0,soup.new_tag("meta",attrs={"http-equiv":"Content-Security-Policy","content":"form-action 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'"}))
